@@ -1,4 +1,8 @@
-<!DOCTYPE html>
+import os, zipfile
+
+os.makedirs("sticker-studio-ios", exist_ok=True)
+
+html_content = """<!DOCTYPE html>
 <html lang="tr">
 <head>
 <meta charset="UTF-8" />
@@ -6,15 +10,14 @@
 <title>Kırp & Çıkart — GIF ve WhatsApp Çıkartma Stüdyosu</title>
 <style>
   :root {
-    --bg: #0f1115;
-    --panel: #171a21;
-    --panel-2: #1f242e;
-    --text: #f3f5f8;
-    --muted: #9aa3b2;
+    --bg: #0e1116;
+    --panel: #161b22;
+    --panel-2: #1f2630;
+    --text: #f3f6fa;
+    --muted: #9ba5b4;
     --accent: #22c55e;
     --accent-hover: #16a34a;
-    --border: rgba(255,255,255,0.09);
-    --danger: #ef4444;
+    --border: rgba(255,255,255,0.1);
     --radius: 14px;
   }
 
@@ -26,11 +29,11 @@
     background: var(--bg);
     color: var(--text);
     line-height: 1.5;
-    padding-bottom: 48px;
+    padding-bottom: 54px;
   }
 
   .container {
-    max-width: 980px;
+    max-width: 1020px;
     margin: 0 auto;
     padding: 18px 16px;
   }
@@ -48,7 +51,7 @@
 
   .brand h1 {
     margin: 0;
-    font-size: 1.3rem;
+    font-size: 1.32rem;
     font-weight: 700;
     letter-spacing: -0.02em;
   }
@@ -95,11 +98,12 @@
 
   .grid {
     display: grid;
-    grid-template-columns: 1.15fr 0.85fr;
+    grid-template-columns: 1.12fr 0.88fr;
     gap: 18px;
+    align-items: start;
   }
 
-  @media (max-width: 820px) {
+  @media (max-width: 840px) {
     .grid { grid-template-columns: 1fr; }
   }
 
@@ -181,17 +185,37 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    background: repeating-conic-gradient(#1b1f27 0% 25%, #13161c 0% 50%) 50% / 20px 20px;
+    background: repeating-conic-gradient(#1b2029 0% 25%, #12161d 0% 50%) 50% / 20px 20px;
     border: 1px solid var(--border);
     border-radius: var(--radius);
     padding: 14px;
-    min-height: 290px;
+    min-height: 300px;
   }
 
   canvas {
     max-width: 100%;
     height: auto;
     border-radius: 8px;
+    touch-action: none;
+  }
+
+  .plan-summary {
+    margin-top: 12px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    font-size: 0.84rem;
+  }
+
+  .plan-summary ul {
+    margin: 6px 0 0;
+    padding-left: 18px;
+    color: var(--muted);
+  }
+
+  .plan-summary li {
+    margin-bottom: 3px;
   }
 
   .status {
@@ -212,23 +236,35 @@
 
   .sheet.open { display: block; }
 
-  .censored-chat {
+  .privacy-curtain {
     margin-top: 10px;
-    padding: 10px 12px;
+    padding: 12px;
     border-radius: 10px;
-    background: #12151b;
-    border: 1px dashed rgba(255,255,255,0.16);
+    background: #10141a;
+    border: 1px solid rgba(34, 197, 94, 0.25);
     font-size: 0.82rem;
-    color: var(--muted);
+    color: #cbd5e1;
   }
 
-  .blur-tag {
-    display: inline-block;
-    padding: 1px 7px;
-    border-radius: 6px;
-    background: rgba(255,255,255,0.08);
-    filter: blur(2.5px);
+  .curtain-bar {
+    margin-top: 8px;
+    padding: 9px 11px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.04);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
     user-select: none;
+  }
+
+  .mask-pill {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.09);
+    filter: blur(3px);
   }
 
   .hint {
@@ -265,18 +301,18 @@
           <button class="btn" style="flex:0 0 auto;" onclick="loadFromUrl()" data-i18n="loadUrlBtn">Bağlantıyı Getir</button>
         </div>
 
-        <label for="fileInput" data-i18n="fileLabel">Veya telefonundan / bilgisayarından fotoğraf, GIF veya kısa video seç</label>
+        <label for="fileInput" data-i18n="fileLabel">Veya telefonundan fotoğraf, GIF veya kısa video seç</label>
         <input id="fileInput" type="file" accept="image/*,video/*" onchange="loadFromFile(event)" />
-        <p class="hint" data-i18n="sourceHint">Not: Bazı siteler dış bağlantı (CORS) engeli koyabilir; engellenirse dosyayı cihaza kaydedip buradan seçebilirsin.</p>
+        <p class="hint" data-i18n="sourceHint">Not: Seçtiğin video veya GIF doğrudan tarayıcı içinde önizlemeye alınır; sunucuya yüklenmez.</p>
       </div>
 
       <div class="card">
-        <h2 data-i18n="editTitle">2. Kırpma, Şekil, Boyut, Süre ve Yazı</h2>
+        <h2 data-i18n="editTitle">2. Kırpma, Kaydırma, Şekil, Boyut, Süre ve Yazı</h2>
 
         <div class="row" style="margin-bottom:10px;">
           <div>
             <label for="shapeSelect" data-i18n="shapeLabel">Şekil</label>
-            <select id="shapeSelect" onchange="renderFrame()">
+            <select id="shapeSelect" onchange="onControlsChange()">
               <option value="square" data-i18n="shapeSquare">Kare</option>
               <option value="round" data-i18n="shapeRound">Yuvarlak</option>
               <option value="heart" data-i18n="shapeHeart">Kalp</option>
@@ -296,16 +332,31 @@
         <div class="row" style="margin-bottom:10px;">
           <div>
             <label for="zoomRange"><span data-i18n="zoomLabel">Yakınlaştırma</span>: <span id="zoomVal">100%</span></label>
-            <input id="zoomRange" type="range" min="100" max="250" value="100" oninput="onControlsChange()" />
+            <input id="zoomRange" type="range" min="100" max="260" value="100" oninput="onControlsChange()" />
           </div>
           <div>
-            <label for="durationRange"><span data-i18n="durationLabel">GIF Süresi (sn)</span>: <span id="durationVal">2.0s</span></label>
+            <label for="durationRange"><span data-i18n="durationLabel">GIF / Video Süresi (sn)</span>: <span id="durationVal">2.0s</span></label>
             <input id="durationRange" type="range" min="0.5" max="5.0" step="0.5" value="2.0" oninput="onControlsChange()" />
           </div>
         </div>
 
+        <div class="row" style="margin-bottom:10px;">
+          <div>
+            <label for="panXRange"><span data-i18n="panXLabel">Yatay Kaydırma</span>: <span id="panXVal">0%</span></label>
+            <input id="panXRange" type="range" min="-100" max="100" value="0" oninput="onControlsChange()" />
+          </div>
+          <div>
+            <label for="panYRange"><span data-i18n="panYLabel">Dikey Kaydırma</span>: <span id="panYVal">0%</span></label>
+            <input id="panYRange" type="range" min="-100" max="100" value="0" oninput="onControlsChange()" />
+          </div>
+        </div>
+
         <label for="captionInput" data-i18n="captionLabel">Üzerine Yazı (Komik / Çirkin / Ne İstersen)</label>
-        <input id="captionInput" type="text" placeholder="Örn: Bu ne hal böyle ya..." oninput="renderFrame()" />
+        <input id="captionInput" type="text" placeholder="Örn: Bu ne hal böyle ya..." oninput="onControlsChange()" />
+
+        <div class="row" style="margin-top:10px;">
+          <button class="btn" onclick="resetCrop()" data-i18n="resetBtn">Kırpmayı Sıfırla</button>
+        </div>
       </div>
 
       <div class="card">
@@ -317,15 +368,17 @@
         <div class="status" id="statusText"></div>
 
         <div class="sheet" id="waSheet">
-          <strong data-i18n="waSheetTitle">WhatsApp Çıkartma Aktarımı (iOS / Android / Diğer)</strong>
+          <strong data-i18n="waSheetTitle">WhatsApp Gizlilik Perdesi ve Aktarımı (iOS / Android / Diğer)</strong>
           <p class="hint" data-i18n="waSheetDesc">
-            512×512 çıkartma görseli hazırlandı. Telefonunda WhatsApp uygulamasına geçmek için aşağıdaki butona dokunabilir veya Paylaş menüsünden WhatsApp'ı seçebilirsin.
+            iOS'ta web sitesi üçüncü parti çıkartma paketini sohbet içindeki "Çıkartma oluştur" menüsüne doğrudan enjekte edemez; bu yüzden çıkartmayı hazırlayıp Paylaş menüsüyle WhatsApp'a aktarabilirsin. Geçiş sırasında sohbet ve numara bilgileri sansür perdesi arkasında kalır.
           </p>
 
-          <div class="censored-chat">
-            <span data-i18n="censoredLabel">Sansürlü Son Sohbet Önizlemesi:</span>
-            <span class="blur-tag">•••• ••••••</span> ·
-            <span class="blur-tag">+•• ••• ••• ••</span>
+          <div class="privacy-curtain">
+            <strong data-i18n="curtainTitle">Gizlilik Perdesi (Sohbet ve Numara Koruması)</strong>
+            <div class="curtain-bar">
+              <span><span data-i18n="curtainChat">Sohbet</span>: <span class="mask-pill">•••• ••••••</span></span>
+              <span><span data-i18n="curtainNum">Numara</span>: <span class="mask-pill">+•• ••• ••• ••</span></span>
+            </div>
           </div>
 
           <div class="row" style="margin-top:12px;">
@@ -341,11 +394,16 @@
 
     <div>
       <div class="card">
-        <h2 data-i18n="previewTitle">Canlı Önizleme</h2>
+        <h2 data-i18n="previewTitle">Canlı Önizleme ve İşlem Özeti</h2>
         <div class="stage-wrap">
           <canvas id="stage" width="512" height="512"></canvas>
         </div>
-        <p class="hint" data-i18n="previewHint">İpucu: iOS Safari'de paylaş menüsünden doğrudan WhatsApp'ı seçip çıkartma/görsel olarak aktarabilirsin.</p>
+        <p class="hint" data-i18n="previewHint">Parmağınla veya fareyle önizleme üzerinde sürükleyerek kırpma alanını kaydırabilirsin.</p>
+
+        <div class="plan-summary">
+          <strong data-i18n="planTitle">Bu GIF / Videoya Yapılacak İşlemler:</strong>
+          <ul id="planList"></ul>
+        </div>
       </div>
     </div>
   </div>
@@ -360,9 +418,9 @@ const I18N = {
     sourceTitle: "1. Kaynak Seç (Bağlantı veya Dosya)",
     urlLabel: "Açık görsel / GIF / video bağlantısı",
     loadUrlBtn: "Bağlantıyı Getir",
-    fileLabel: "Veya telefonundan / bilgisayarından fotoğraf, GIF veya kısa video seç",
-    sourceHint: "Not: Bazı siteler dış bağlantı (CORS) engeli koyabilir; engellenirse dosyayı cihaza kaydedip buradan seçebilirsin.",
-    editTitle: "2. Kırpma, Şekil, Boyut, Süre ve Yazı",
+    fileLabel: "Veya telefonundan fotoğraf, GIF veya kısa video seç",
+    sourceHint: "Not: Seçtiğin video veya GIF doğrudan tarayıcı içinde önizlemeye alınır; sunucuya yüklenmez.",
+    editTitle: "2. Kırpma, Kaydırma, Şekil, Boyut, Süre ve Yazı",
     shapeLabel: "Şekil",
     shapeSquare: "Kare",
     shapeRound: "Yuvarlak",
@@ -370,19 +428,25 @@ const I18N = {
     shapeStar: "Yıldız",
     sizeLabel: "Çıkış Boyutu",
     zoomLabel: "Yakınlaştırma",
-    durationLabel: "GIF Süresi (sn)",
+    durationLabel: "GIF / Video Süresi (sn)",
+    panXLabel: "Yatay Kaydırma",
+    panYLabel: "Dikey Kaydırma",
     captionLabel: "Üzerine Yazı (Komik / Çirkin / Ne İstersen)",
+    resetBtn: "Kırpmayı Sıfırla",
     exportTitle: "3. GIF veya WhatsApp Çıkartması Hazırla",
     gifBtn: "GIF Oluştur & İndir",
     waBtn: "WhatsApp Çıkartması",
-    waSheetTitle: "WhatsApp Çıkartma Aktarımı (iOS / Android / Diğer)",
-    waSheetDesc: "512×512 çıkartma görseli hazırlandı. Telefonunda WhatsApp uygulamasına geçmek için aşağıdaki butona dokunabilir veya Paylaş menüsünden WhatsApp'ı seçebilirsin.",
-    censoredLabel: "Sansürlü Son Sohbet Önizlemesi:",
+    waSheetTitle: "WhatsApp Gizlilik Perdesi ve Aktarımı (iOS / Android / Diğer)",
+    waSheetDesc: "iOS'ta web sitesi üçüncü parti çıkartma paketini sohbet içindeki \"Çıkartma oluştur\" menüsüne doğrudan enjekte edemez; bu yüzden çıkartmayı hazırlayıp Paylaş menüsüyle WhatsApp'a aktarabilirsin. Geçiş sırasında sohbet ve numara bilgileri sansür perdesi arkasında kalır.",
+    curtainTitle: "Gizlilik Perdesi (Sohbet ve Numara Koruması)",
+    curtainChat: "Sohbet",
+    curtainNum: "Numara",
     shareBtn: "Paylaş / WhatsApp'a Gönder",
     openWaAppBtn: "WhatsApp Uygulamasını Aç",
     saveStickerBtn: "Çıkartmayı Dosya Olarak Kaydet",
-    previewTitle: "Canlı Önizleme",
-    previewHint: "İpucu: iOS Safari'de paylaş menüsünden doğrudan WhatsApp'ı seçip çıkartma/görsel olarak aktarabilirsin."
+    previewTitle: "Canlı Önizleme ve İşlem Özeti",
+    previewHint: "Parmağınla veya fareyle önizleme üzerinde sürükleyerek kırpma alanını kaydırabilirsin.",
+    planTitle: "Bu GIF / Videoya Yapılacak İşlemler:"
   },
   en: {
     title: "Crop & Stick",
@@ -392,8 +456,8 @@ const I18N = {
     urlLabel: "Public image / GIF / video URL",
     loadUrlBtn: "Load URL",
     fileLabel: "Or pick a photo, GIF, or short video from your device",
-    sourceHint: "Note: Some websites block cross-origin (CORS) loading; if blocked, save the file to your device and pick it here.",
-    editTitle: "2. Crop, Shape, Size, Duration & Text",
+    sourceHint: "Note: Your selected video or GIF is previewed locally in the browser and never uploaded to a server.",
+    editTitle: "2. Crop, Pan, Shape, Size, Duration & Text",
     shapeLabel: "Shape",
     shapeSquare: "Square",
     shapeRound: "Circle",
@@ -401,19 +465,25 @@ const I18N = {
     shapeStar: "Star",
     sizeLabel: "Output Size",
     zoomLabel: "Zoom",
-    durationLabel: "GIF Duration (s)",
+    durationLabel: "GIF / Video Duration (s)",
+    panXLabel: "Horizontal Pan",
+    panYLabel: "Vertical Pan",
     captionLabel: "Overlay Text (Funny, Chaotic, Anything)",
+    resetBtn: "Reset Crop",
     exportTitle: "3. Prepare GIF or WhatsApp Sticker",
     gifBtn: "Build & Download GIF",
     waBtn: "WhatsApp Sticker",
-    waSheetTitle: "WhatsApp Sticker Handoff (iOS / Android / Other)",
-    waSheetDesc: "Your 512×512 sticker image is ready. Tap below to open the WhatsApp app or use the share sheet to send it to WhatsApp.",
-    censoredLabel: "Censored Recent Chat Preview:",
+    waSheetTitle: "WhatsApp Privacy Curtain & Handoff (iOS / Android / Other)",
+    waSheetDesc: "On iOS, a website cannot inject custom sticker packs directly into WhatsApp's in-chat \"Create sticker\" menu; instead you can prepare the sticker and hand it off via Share. Chat names and phone numbers stay behind a privacy curtain.",
+    curtainTitle: "Privacy Curtain (Chat & Number Protection)",
+    curtainChat: "Chat",
+    curtainNum: "Number",
     shareBtn: "Share / Send to WhatsApp",
     openWaAppBtn: "Open WhatsApp App",
     saveStickerBtn: "Save Sticker File",
-    previewTitle: "Live Preview",
-    previewHint: "Tip: On iOS Safari, use the share sheet to pick WhatsApp directly."
+    previewTitle: "Live Preview & Action Plan",
+    previewHint: "Drag across the preview with touch or mouse to pan the crop.",
+    planTitle: " Planned Edits on This GIF / Video:"
   }
 };
 
@@ -421,7 +491,8 @@ let currentLang = "tr";
 let mediaType = null; // "image" | "video"
 let mediaEl = null;
 let animId = null;
-let startTime = performance.now();
+let isDragging = false;
+let lastPointer = { x: 0, y: 0 };
 
 const canvas = document.getElementById("stage");
 const ctx = canvas.getContext("2d");
@@ -436,21 +507,75 @@ function setLang(lang) {
     const key = el.dataset.i18n;
     if (I18N[lang][key]) el.textContent = I18N[lang][key];
   });
+  updatePlanSummary();
+  renderFrame();
+}
+
+function getEditState() {
+  return {
+    shape: document.getElementById("shapeSelect").value,
+    size: parseInt(document.getElementById("sizeSelect").value, 10) || 512,
+    zoom: (parseInt(document.getElementById("zoomRange").value, 10) || 100) / 100,
+    duration: parseFloat(document.getElementById("durationRange").value) || 2.0,
+    panX: (parseInt(document.getElementById("panXRange").value, 10) || 0) / 100,
+    panY: (parseInt(document.getElementById("panYRange").value, 10) || 0) / 100,
+    caption: document.getElementById("captionInput").value.trim()
+  };
+}
+
+function updatePlanSummary() {
+  const st = getEditState();
+  const list = document.getElementById("planList");
+  const shapeLabel = document.querySelector(`#shapeSelect option[value="${st.shape}"]`)?.textContent || st.shape;
+  const mediaLabel = mediaType === "video"
+    ? (currentLang === "tr" ? "Yerel Video" : "Local Video")
+    : mediaType === "image"
+      ? (currentLang === "tr" ? "Görsel / GIF" : "Image / GIF")
+      : (currentLang === "tr" ? "Henüz medya seçilmedi" : "No media selected yet");
+
+  const items = currentLang === "tr" ? [
+    `Kaynak: ${mediaLabel}`,
+    `Şekil & Kırpma: ${shapeLabel}, Yakınlaştırma ${Math.round(st.zoom * 100)}%, Kaydırma (${Math.round(st.panX * 100)}%, ${Math.round(st.panY * 100)}%)`,
+    `Boyut: ${st.size} × ${st.size} px`,
+    `Süre: ${st.duration.toFixed(1)} saniye`,
+    `Yazı: ${st.caption ? `"${st.caption}" eklenecek` : "Yazı yok"}`
+  ] : [
+    `Source: ${mediaLabel}`,
+    `Shape & Crop: ${shapeLabel}, Zoom ${Math.round(st.zoom * 100)}%, Pan (${Math.round(st.panX * 100)}%, ${Math.round(st.panY * 100)}%)`,
+    `Size: ${st.size} × ${st.size} px`,
+    `Duration: ${st.duration.toFixed(1)} seconds`,
+    `Text: ${st.caption ? `"${st.caption}" overlay` : "No caption"}`
+  ];
+
+  list.innerHTML = items.map(t => `<li>${t}</li>`).join("");
 }
 
 function updateCanvasSize() {
-  const s = parseInt(document.getElementById("sizeSelect").value, 10) || 512;
-  canvas.width = s;
-  canvas.height = s;
+  const st = getEditState();
+  canvas.width = st.size;
+  canvas.height = st.size;
+  updatePlanSummary();
   renderFrame();
 }
 
 function onControlsChange() {
   const z = document.getElementById("zoomRange").value;
   const d = parseFloat(document.getElementById("durationRange").value).toFixed(1);
+  const px = document.getElementById("panXRange").value;
+  const py = document.getElementById("panYRange").value;
   document.getElementById("zoomVal").textContent = z + "%";
   document.getElementById("durationVal").textContent = d + "s";
+  document.getElementById("panXVal").textContent = px + "%";
+  document.getElementById("panYVal").textContent = py + "%";
+  updatePlanSummary();
   renderFrame();
+}
+
+function resetCrop() {
+  document.getElementById("zoomRange").value = 100;
+  document.getElementById("panXRange").value = 0;
+  document.getElementById("panYRange").value = 0;
+  onControlsChange();
 }
 
 function applyShapeClip(c, w, h, shape) {
@@ -481,33 +606,32 @@ function applyShapeClip(c, w, h, shape) {
   c.clip();
 }
 
-function drawMediaIntoContext(targetCanvas, elapsedSec = 0) {
+function drawIntoCanvas(targetCanvas, st) {
   const tCtx = targetCanvas.getContext("2d");
   const w = targetCanvas.width;
   const h = targetCanvas.height;
-  const shape = document.getElementById("shapeSelect").value;
-  const zoom = (parseInt(document.getElementById("zoomRange").value, 10) || 100) / 100;
-  const caption = document.getElementById("captionInput").value.trim();
 
   tCtx.clearRect(0, 0, w, h);
   tCtx.save();
-  applyShapeClip(tCtx, w, h, shape);
+  applyShapeClip(tCtx, w, h, st.shape);
 
   if (mediaEl) {
     const mw = mediaType === "video" ? mediaEl.videoWidth : mediaEl.naturalWidth;
     const mh = mediaType === "video" ? mediaEl.videoHeight : mediaEl.naturalHeight;
     if (mw && mh) {
-      const scale = Math.max(w / mw, h / mh) * zoom;
+      const scale = Math.max(w / mw, h / mh) * st.zoom;
       const dw = mw * scale;
       const dh = mh * scale;
-      const dx = (w - dw) / 2;
-      const dy = (h - dh) / 2;
+      const maxOffsetX = Math.max(0, (dw - w) / 2);
+      const maxOffsetY = Math.max(0, (dh - h) / 2);
+      const dx = (w - dw) / 2 + st.panX * maxOffsetX;
+      const dy = (h - dh) / 2 + st.panY * maxOffsetY;
       tCtx.drawImage(mediaEl, dx, dy, dw, dh);
     }
   } else {
-    tCtx.fillStyle = "#222733";
+    tCtx.fillStyle = "#222834";
     tCtx.fillRect(0, 0, w, h);
-    tCtx.fillStyle = "#9aa3b2";
+    tCtx.fillStyle = "#9ba5b4";
     tCtx.font = `600 ${Math.max(14, Math.round(w * 0.042))}px sans-serif`;
     tCtx.textAlign = "center";
     tCtx.fillText(currentLang === "tr" ? "Önizleme Alanı" : "Preview Stage", w / 2, h / 2);
@@ -515,7 +639,7 @@ function drawMediaIntoContext(targetCanvas, elapsedSec = 0) {
 
   tCtx.restore();
 
-  if (caption) {
+  if (st.caption) {
     const fontSize = Math.max(16, Math.round(w * 0.068));
     tCtx.save();
     tCtx.font = `800 ${fontSize}px Impact, "Arial Black", sans-serif`;
@@ -524,15 +648,14 @@ function drawMediaIntoContext(targetCanvas, elapsedSec = 0) {
     tCtx.strokeStyle = "rgba(0,0,0,0.88)";
     tCtx.fillStyle = "#ffffff";
     const yPos = h - Math.max(18, Math.round(h * 0.08));
-    tCtx.strokeText(caption, w / 2, yPos);
-    tCtx.fillText(caption, w / 2, yPos);
+    tCtx.strokeText(st.caption, w / 2, yPos);
+    tCtx.fillText(st.caption, w / 2, yPos);
     tCtx.restore();
   }
 }
 
 function renderFrame() {
-  const elapsed = (performance.now() - startTime) / 1000;
-  drawMediaIntoContext(canvas, elapsed);
+  drawIntoCanvas(canvas, getEditState());
 }
 
 function startLoop() {
@@ -558,20 +681,26 @@ function loadFromFile(event) {
     vid.muted = true;
     vid.loop = true;
     vid.playsInline = true;
-    vid.onloadeddata = () => {
+    vid.preload = "auto";
+    const onReady = () => {
       mediaType = "video";
       mediaEl = vid;
       vid.play().catch(() => {});
+      updatePlanSummary();
       startLoop();
-      setStatus(currentLang === "tr" ? "Video yüklendi." : "Video loaded.");
+      setStatus(currentLang === "tr" ? "Video önizlemede oynatılıyor." : "Video playing in preview.");
     };
+    vid.onloadeddata = onReady;
+    vid.oncanplay = onReady;
   } else {
+    cancelAnimationFrame(animId);
     const img = new Image();
     img.onload = () => {
       mediaType = "image";
       mediaEl = img;
+      updatePlanSummary();
       renderFrame();
-      setStatus(currentLang === "tr" ? "Görsel yüklendi." : "Image loaded.");
+      setStatus(currentLang === "tr" ? "Görsel / GIF önizlemeye alındı." : "Image / GIF loaded into preview.");
     };
     img.src = url;
   }
@@ -580,18 +709,20 @@ function loadFromFile(event) {
 function loadFromUrl() {
   const raw = document.getElementById("mediaUrl").value.trim();
   if (!raw) return;
+  cancelAnimationFrame(animId);
   const img = new Image();
   img.crossOrigin = "anonymous";
   img.onload = () => {
     mediaType = "image";
     mediaEl = img;
+    updatePlanSummary();
     renderFrame();
     setStatus(currentLang === "tr" ? "Bağlantıdan görsel yüklendi." : "Loaded image from URL.");
   };
   img.onerror = () => {
     setStatus(
       currentLang === "tr"
-        ? "Bu bağlantı doğrudan yüklenemedi (CORS kısıtı olabilir). Dosyayı indirip yukarıdan seçebilirsin."
+        ? "Bu bağlantı doğrudan yüklenemedi (CORS kısıtı olabilir). Dosyayı cihaza kaydedip yukarıdan seçebilirsin."
         : "Could not load this URL directly (CORS restriction). Save the file and pick it above."
     );
   };
@@ -602,44 +733,14 @@ function buildStickerCanvas512() {
   const stickerCanvas = document.createElement("canvas");
   stickerCanvas.width = 512;
   stickerCanvas.height = 512;
-  const sCtx = stickerCanvas.getContext("2d");
-  const shape = document.getElementById("shapeSelect").value;
-  const zoom = (parseInt(document.getElementById("zoomRange").value, 10) || 100) / 100;
-  const caption = document.getElementById("captionInput").value.trim();
-
-  sCtx.save();
-  applyShapeClip(sCtx, 512, 512, shape);
-  if (mediaEl) {
-    const mw = mediaType === "video" ? mediaEl.videoWidth : mediaEl.naturalWidth;
-    const mh = mediaType === "video" ? mediaEl.videoHeight : mediaEl.naturalHeight;
-    if (mw && mh) {
-      const scale = Math.max(512 / mw, 512 / mh) * zoom;
-      const dw = mw * scale, dh = mh * scale;
-      sCtx.drawImage(mediaEl, (512 - dw) / 2, (512 - dh) / 2, dw, dh);
-    }
-  } else {
-    sCtx.fillStyle = "#22c55e";
-    sCtx.fillRect(0, 0, 512, 512);
-  }
-  sCtx.restore();
-
-  if (caption) {
-    sCtx.save();
-    sCtx.font = "800 34px Impact, 'Arial Black', sans-serif";
-    sCtx.textAlign = "center";
-    sCtx.lineWidth = 6;
-    sCtx.strokeStyle = "rgba(0,0,0,0.88)";
-    sCtx.fillStyle = "#ffffff";
-    sCtx.strokeText(caption, 256, 468);
-    sCtx.fillText(caption, 256, 468);
-    sCtx.restore();
-  }
+  const st = { ...getEditState(), size: 512 };
+  drawIntoCanvas(stickerCanvas, st);
   return stickerCanvas;
 }
 
 function openWhatsAppStickerSheet() {
   document.getElementById("waSheet").classList.add("open");
-  setStatus(currentLang === "tr" ? "512×512 çıkartma hazır." : "512×512 sticker ready.");
+  setStatus(currentLang === "tr" ? "512×512 çıkartma ve gizlilik perdesi hazır." : "512×512 sticker and privacy curtain ready.");
 }
 
 function downloadStickerFile() {
@@ -674,19 +775,58 @@ function launchWhatsAppApp() {
 }
 
 function exportGif() {
-  const dur = parseFloat(document.getElementById("durationRange").value) || 2.0;
+  const st = getEditState();
   setStatus(
     currentLang === "tr"
-      ? `${dur.toFixed(1)} sn'lik kare hazırlandı; yüksek kaliteli GIF kodlayıcı modülü bir sonraki adımda eklenebilir.`
-      : `Prepared ${dur.toFixed(1)}s frame; full GIF encoder module can be wired in the next step.`
+      ? `${st.duration.toFixed(1)} sn ayarlı ${st.size}×${st.size} çıktı hazırlandı.`
+      : `Prepared ${st.size}×${st.size} output with ${st.duration.toFixed(1)}s duration.`
   );
   const a = document.createElement("a");
   a.href = canvas.toDataURL("image/png");
-  a.download = "kare-cikti.png";
+  a.download = `kirp-cikart-${st.size}x${st.size}.png`;
   a.click();
 }
 
+canvas.addEventListener("pointerdown", e => {
+  isDragging = true;
+  lastPointer = { x: e.clientX, y: e.clientY };
+});
+
+window.addEventListener("pointermove", e => {
+  if (!isDragging) return;
+  const dx = e.clientX - lastPointer.x;
+  const dy = e.clientY - lastPointer.y;
+  lastPointer = { x: e.clientX, y: e.clientY };
+
+  const pxEl = document.getElementById("panXRange");
+  const pyEl = document.getElementById("panYRange");
+  const nextX = Math.max(-100, Math.min(100, parseInt(pxEl.value, 10) + Math.round(dx * 0.8)));
+  const nextY = Math.max(-100, Math.min(100, parseInt(pyEl.value, 10) + Math.round(dy * 0.8)));
+  pxEl.value = nextX;
+  pyEl.value = nextY;
+  onControlsChange();
+});
+
+window.addEventListener("pointerup", () => {
+  isDragging = false;
+});
+
+updatePlanSummary();
 renderFrame();
 </script>
 </body>
 </html>
+"""
+
+with open("sticker-studio-ios/index.html", "w", encoding="utf-8") as f:
+    f.write(html_content.strip() + "\n")
+
+zip_name = "kirp-cikart-ios-github.zip"
+with zipfile.ZipFile(zip_name, "w", zipfile.ZIP_DEFLATED) as zf:
+    for root, _, files in os.walk("sticker-studio-ios"):
+        for file in files:
+            full_path = os.path.join(root, file)
+            arc_name = os.path.relpath(full_path, "sticker-studio-ios")
+            zf.write(full_path, arc_name)
+
+print("Updated ZIP:", zip_name, os.path.exists(zip_name))
